@@ -669,7 +669,7 @@ export async function deleteDirectoryGroup(profile: PortalProfile, input: { id: 
 
 async function applyGroupUpdate(group: DirectoryGroup, proposal: Partial<Record<EditableGroupField, string>>, actorEmail: string) {
   const changed = changedFields(group, proposal);
-  if (!changed.length) throw new PortalError("No hay cambios para guardar.");
+  if (!changed.length && Object.keys(proposal).length) throw new PortalError("No hay cambios para guardar.");
   const columnMap: Record<EditableGroupField, string> = {
     zone: "zone", name: "name", city: "city", leaderName: "leader_name", subleaderName: "subleader_name",
     whatsapp: "whatsapp", email: "email", facebook: "facebook", address: "address", mapsUrl: "maps_url",
@@ -678,7 +678,7 @@ async function applyGroupUpdate(group: DirectoryGroup, proposal: Partial<Record<
   const assignments = changed.map((field) => `${columnMap[field]} = ?`);
   const values = changed.map((field) => proposal[field] ?? "");
   const result = await d1().prepare(
-    `UPDATE directory_groups SET ${assignments.join(", ")}, version = version + 1,
+    `UPDATE directory_groups SET ${assignments.length ? assignments.join(", ") + ", " : ""}version = version + 1,
      verified_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP, updated_by = ?
      WHERE id = ? AND version = ?`
   ).bind(...values, actorEmail, group.id, group.version).run();
@@ -688,18 +688,20 @@ async function applyGroupUpdate(group: DirectoryGroup, proposal: Partial<Record<
 
 export async function submitDirectoryChange(profile: PortalProfile, input: {
   groupId: number; proposal: Record<string, unknown>; note?: string;
+  forcePending?: boolean; confirmUnchanged?: boolean; expectedVersion?: number;
 }) {
   const group = await getDirectoryGroup(input.groupId);
   if (!group) throw new PortalError("Grupo no encontrado.", 404);
   if (!canManageGroup(profile, group)) throw new PortalError("No tienes permiso para modificar este grupo.", 403);
+  if (input.expectedVersion !== undefined && group.version !== input.expectedVersion) throw new PortalError("La ficha cambió. Vuelve a cargarla antes de enviar.", 409);
   const proposal = sanitizeProposal(input.proposal);
   const changed = changedFields(group, proposal);
-  if (!changed.length) throw new PortalError("No hay cambios para enviar.");
+  if (!changed.length && !input.confirmUnchanged) throw new PortalError("No hay cambios para enviar.");
   const changedProposal = Object.fromEntries(
     changed.map((field) => [field, proposal[field] ?? ""]),
   ) as Partial<Record<EditableGroupField, string>>;
   const sensitive = changed.some((field) => SENSITIVE_FIELDS.has(field));
-  const direct = profile.role === "admin" || profile.role === "council" || (profile.role === "delegate" && !sensitive);
+  const direct = !input.forcePending && (profile.role === "admin" || profile.role === "council" || (profile.role === "delegate" && !sensitive));
   const id = makeFolio("DIR");
   const status = direct ? "approved" : "pending";
 

@@ -10,6 +10,10 @@ export type AdminInboxItem = {
 };
 
 const inboxQueries = [
+  `SELECT id, 'sip' AS kind, 'Padrón institucional' AS area, 'Solicitud SIP · ' || name AS title,
+    requester_name AS contact_name, requester_email AS email, '' AS phone,
+    status, created_at, updated_at, '/lider/padron#solicitudes' AS href, 'normal' AS priority
+  FROM sip_requests WHERE status = 'pending'`,
   `SELECT id, 'orientation' AS kind, 'Orientación' AS area,
     'Solicitud de orientación' AS title, requester_name AS contact_name, '' AS email, whatsapp AS phone,
     status, created_at, updated_at, '/administracion/orientacion' AS href,
