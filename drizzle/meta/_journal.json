@@ -155,6 +155,20 @@
       "when": 1790642677028,
       "tag": "0021_flippant_genesis",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1795897278757,
+      "tag": "0022_outstanding_krista_starr",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "6",
+      "when": 1795897576233,
+      "tag": "0023_faithful_warhawk",
+      "breakpoints": true
     }
   ]
 }

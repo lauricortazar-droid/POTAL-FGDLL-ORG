@@ -1,51 +1,12 @@
-"use client";
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import { SubHeader, SubFooter } from "../../section-shell";
-
-type Group = { id:number; version:number; verifiedAt:string|null; name:string; zone:string; city:string; status:string; address:string; mapsUrl:string; schedules:string; sessionTypes:string; leaderName:string; subleaderName:string; whatsapp:string; email:string; facebook:string };
-type Field = Exclude<keyof Group,"id"|"version"|"verifiedAt">;
-type Draft = Record<Field,string>;
-type RequestItem = { id:string; groupName:string; status:string; createdAt:string; note:string };
-const labels:Record<Field,string> = {name:"Nombre oficial",zone:"Zona",city:"Ciudad o municipio y estado",status:"Estado operativo",address:"Dirección y referencias",mapsUrl:"Enlace de Google Maps",schedules:"Días y horarios de sesión",sessionTypes:"Tipos de sesión",leaderName:"Nombre del líder",subleaderName:"Nombre del sublíder (si existe)",whatsapp:"WhatsApp institucional autorizado",email:"Correo institucional autorizado",facebook:"Página de Facebook"};
-const sections:{title:string; hint:string; fields:Field[]}[] = [
- {title:"Identificación",hint:"Confirma la identidad y situación operativa de tu grupo.",fields:["name","zone","status"]},
- {title:"Ubicación",hint:"Escribe la dirección tal como debe aparecer en el directorio.",fields:["city","address","mapsUrl"]},
- {title:"Sesiones",hint:"Incluye los días, horarios y tipos de sesión vigentes.",fields:["schedules","sessionTypes"]},
- {title:"Liderazgo",hint:"Información institucional de la persona responsable. No incluyas datos de salud ni domicilios particulares.",fields:["leaderName"]},
- {title:"Subliderazgo",hint:"Si no existe sublíder, deja el campo vacío.",fields:["subleaderName"]},
- {title:"Comunicación pública",hint:"Solo proporciona canales autorizados para difusión pública.",fields:["whatsapp","email","facebook"]},
- {title:"Observaciones",hint:"Explica los cambios relevantes. No adjuntes contratos, información financiera o expedientes personales.",fields:[]},
- {title:"Revisión y envío",hint:"Comprueba las modificaciones. La OSG y los responsables autorizados deberán revisar la solicitud.",fields:[]}
-];
-const statuses:Record<string,string>={active:"Activo",suspended:"Suspendido",closed:"Cerrado",pending:"Pendiente",in_review:"En revisión",approved:"Aprobada",rejected:"Rechazada",changes_requested:"Requiere corrección"};
-const zones=["Jaguar","Tiburón","Delfín","Colibrí","Águila"];
-const keys=Object.keys(labels) as Field[];
-function makeDraft(g:Group):Draft {return Object.fromEntries(keys.map(k=>[k,g[k]??""])) as Draft;}
-function display(k:Field,v:string){return (k==="status"?statuses[v]||v:v)||"Sin dato";}
-async function json(r:Response){const d=await r.json();if(!r.ok)throw new Error(d.error||"No fue posible completar la operación.");return d;}
-export default function PadronPage(){
- const [groups,setGroups]=useState<Group[]>([]),[requests,setRequests]=useState<RequestItem[]>([]),[group,setGroup]=useState<Group|null>(null),[draft,setDraft]=useState<Draft|null>(null);
- const [step,setStep]=useState(0),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[note,setNote]=useState(""),[attested,setAttested]=useState(false),[publicAuthorized,setPublicAuthorized]=useState(false),[receipt,setReceipt]=useState<{id:string;status:string}|null>(null);
- function select(g:Group|null){setGroup(g);setDraft(g?makeDraft(g):null);setStep(0);setNote("");setAttested(false);setPublicAuthorized(false);setReceipt(null);setError("");}
- useEffect(()=>{let live=true;fetch("/api/lider/padron",{cache:"no-store"}).then(json).then(d=>{if(!live)return;setGroups(d.groups);setRequests(d.requests);if(d.groups.length===1)select(d.groups[0]);}).catch(e=>{if(live)setError(e.message);}).finally(()=>{if(live)setLoading(false);});return()=>{live=false;};},[]);
- const changes=group&&draft?keys.filter(k=>String(group[k]??"")!==draft[k].trim()):[];
- function validate(i:number){if(!draft)return false;for(const k of sections[i].fields){const v=draft[k].trim();if(["name","zone","status"].includes(k)&&!v){setError("Completa "+labels[k]+".");return false;}if(v&&["mapsUrl","facebook"].includes(k)){try{if(!["http:","https:"].includes(new URL(v).protocol))throw Error();}catch{setError(labels[k]+": escribe una URL válida.");return false;}}if(k==="email"&&v&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){setError("Escribe un correo válido.");return false;}if(k==="whatsapp"&&v&& !/^\+?[\d\s()-]{10,22}$/.test(v)){setError("Escribe un teléfono válido con lada.");return false;}}setError("");return true;}
- async function send(){if(!group||!draft||!attested||!publicAuthorized||busy)return;for(let i=0;i<sections.length;i++){if(!validate(i)){setStep(i);return;}}setBusy(true);setError("");try{const proposal=Object.fromEntries(changes.map(k=>[k,draft[k].trim()]));const result=await fetch("/api/lider/padron",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({groupId:group.id,version:group.version,proposal,confirmUnchanged:changes.length===0,note,attested,publicAuthorized})}).then(json);setReceipt({id:result.id,status:result.status});setRequests(prev=>[{id:result.id,groupName:group.name,status:result.status,createdAt:new Date().toISOString(),note:""},...prev]);}catch(e){setError(e instanceof Error?e.message:"No se pudo enviar.");}finally{setBusy(false);}}
- const current=sections[step];
- return <><SubHeader label="Padrón institucional"/><main className="shell sip-page" style={{paddingBlock:"32px",maxWidth:880}}>
- <section style={{background:"#192e4c",color:"#fff",padding:"clamp(20px,4vw,36px)",borderRadius:18,marginBottom:24}}><span style={{color:"#e2c384",fontWeight:700}}>OFICINA DE SERVICIOS GENERALES</span><h1 style={{color:"#fff",fontSize:"clamp(26px,5vw,42px)"}}>Padrón institucional</h1><p>Revisa, actualiza o confirma los datos de tu grupo. Los cambios no se aplican hasta ser aprobados.</p></section>
- <nav style={{display:"flex",flexWrap:"wrap",gap:16,marginBottom:20}}><Link href="/lider">Volver al Portal del Líder</Link><Link href="/directorio/gestion">Gestión y revisión</Link><Link href="/centros/acceso">Gestionar un centro</Link></nav>
- {loading&&<p role="status">Cargando tus fichas autorizadas…</p>}{error&&<div role="alert" className="form-message error">{error}</div>}
- {!loading&&groups.length===0&&<p>No hay fichas asignadas a tu perfil. <Link href="/solicitar-acceso">Solicitar acceso o corregir asignación</Link>.</p>}
- {!receipt&&groups.length>0&&<div className="report-form"><label>Grupo asignado<select value={group?.id??""} onChange={e=>{if(group&&draft&&(changes.length||note)&&!window.confirm("¿Descartar los cambios sin enviar?"))return;select(groups.find(g=>g.id===Number(e.target.value))??null);}}><option value="">Selecciona tu grupo</option>{groups.map(g=><option key={g.id} value={g.id}>{g.zone} · {g.name}</option>)}</select></label>
- {group&&draft&&<><p>Última verificación: {group.verifiedAt||"Pendiente"} · ID interno: {group.id}</p><label>Etapa {step+1} de {sections.length}<progress style={{width:"100%",height:12}} max={sections.length} value={step+1}/></label><h2>{current.title}</h2><p>{current.hint}</p>
- <form onSubmit={e=>{e.preventDefault();if(step<7&&validate(step))setStep(step+1);else if(step===7)void send();}} style={{display:"grid",gap:16}}>
- {current.fields.map(k=><label key={k}>{labels[k]}{k==="zone"||k==="status"?<select value={draft[k]} onChange={e=>setDraft({...draft,[k]:e.target.value})}>{(k==="zone"?zones:["active","suspended","closed"]).map(v=><option key={v} value={v}>{display(k,v)}</option>)}</select>:k==="schedules"||k==="address"||k==="sessionTypes"?<textarea rows={3} maxLength={k==="schedules"?1200:500} value={draft[k]} onChange={e=>setDraft({...draft,[k]:e.target.value})}/>:<input type={k==="email"?"email":k==="whatsapp"?"tel":k==="mapsUrl"||k==="facebook"?"url":"text"} maxLength={500} value={draft[k]} onChange={e=>setDraft({...draft,[k]:e.target.value})}/>}</label>)}
- {step===6&&<label>Observaciones para revisión<textarea value={note} onChange={e=>setNote(e.target.value)} maxLength={950} rows={5}/></label>}
- {step===7&&<><p>{changes.length?changes.length+" campos modificados.":"Se enviará una confirmación sin cambios."}</p><div style={{display:"grid",gap:10}}>{keys.map(k=><div key={k} style={{padding:12,border:"1px solid #cbd5e1",borderRadius:8}}><strong>{labels[k]}</strong><p style={{margin:0}}>{changes.includes(k)?<><del>{display(k,group[k])}</del><br/><b>{display(k,draft[k])}</b></>:display(k,draft[k])}</p></div>)}</div>
- <label style={{display:"flex",alignItems:"start",gap:10}}><input style={{width:20,flexShrink:0}} type="checkbox" checked={attested} onChange={e=>setAttested(e.target.checked)}/> Confirmo que revisé la ficha y que la información es correcta.</label><label style={{display:"flex",alignItems:"start",gap:10}}><input style={{width:20,flexShrink:0}} type="checkbox" checked={publicAuthorized} onChange={e=>setPublicAuthorized(e.target.checked)}/> Confirmo que los canales de contacto registrados están autorizados para publicación.</label><p>Esta confirmación no sustituye el aviso de privacidad institucional.</p></>}
- <div style={{display:"flex",gap:12,flexWrap:"wrap"}}><button type="button" className="button" disabled={step===0||busy} onClick={()=>{setStep(step-1);setError("");}}>Anterior</button><button className="button button-gold" type="submit" disabled={busy||(step===7&&(!attested||!publicAuthorized))}>{busy?"Enviando…":step===7?"Enviar a revisión":"Continuar"}</button></div></form></>}</div>}
- {receipt&&<section className="report-form"><h2>Solicitud recibida</h2><p>Folio: <strong>{receipt.id}</strong></p><p>Estado: {statuses[receipt.status]||receipt.status}. Aún no se modifica el padrón.</p><button className="button" onClick={()=>window.print()}>Imprimir acuse / guardar PDF</button><button className="button" onClick={()=>window.location.reload()}>Volver al padrón</button></section>}
- <section style={{marginTop:32}}><h2>Mis solicitudes</h2>{!requests.length?<p>No hay solicitudes registradas.</p>:requests.map(r=><article key={r.id} style={{borderBottom:"1px solid #cbd5e1",padding:"12px 0"}}><strong>{r.groupName} · {statuses[r.status]||r.status}</strong><p>{r.id} · {r.createdAt}</p>{r.note&&<p>Respuesta: {r.note}</p>}</article>)}</section></main><SubFooter/></>;
+import {redirect} from 'next/navigation';
+import {requireChatGPTUser} from '../../chatgpt-auth';
+import {getPortalProfile} from '../../lib/directory-store';
+import PadronClient from './padron-client';
+export const dynamic='force-dynamic';
+export default async function Page(){
+ const user=await requireChatGPTUser('/lider/padron');
+ const profile=await getPortalProfile(user.email,user.displayName);
+ if(!profile)redirect('/solicitar-acceso?return_to=%2Flider%2Fpadron');
+ if(!['admin','council','delegate','leader','osg','director'].includes(profile.role))redirect('/lider?access=denied');
+ return <PadronClient/>;
 }

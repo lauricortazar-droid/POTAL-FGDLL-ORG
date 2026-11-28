@@ -1,19 +1,21 @@
-# SIP — Padrón institucional
-Ruta propuesta: /lider/padron. Reutiliza el directorio D1 y el sistema de solicitudes existente; no incorpora otro padrón ni datos reales al repositorio público.
- 
-## Alcance inicial
-- Perfiles autorizados: líder, OSG, delegado, Consejo y administrador, con la asignación existente de grupo/zona.
-- Edición de los 13 campos ya admitidos por el directorio. Confirmación sin cambios, revisión obligatoria, folio e historial de solicitudes propias.
-- La confirmación sin cambios actualiza la fecha de verificación únicamente después de la aprobación existente. Se mantiene control de versión.
-- La gestión de centros permanece en /centros/acceso; no se crea una segunda ficha.
-- No se recogen domicilios privados, expedientes de salud, contratos, datos financieros ni teléfonos particulares.
- 
-## Antes de publicar
-1. Compilar y probar en un entorno de prueba con bindings D1/R2 de Sites y cuentas de prueba; no utilizar la base de producción para solicitudes ficticias.
-2. Comprobar acceso anónimo, miembro sin permiso, líder de otro grupo, delegado de otra zona y admin; probar cambios concurrentes, confirmación sin cambios, aprobación, rechazo y correcciones.
-3. Validar la política de publicación de contactos y el aviso de privacidad institucional. Confirmar que solo se exponen los campos públicos autorizados.
-4. Conciliar el Excel maestro de 130 registros con los identificadores reales D1: el portal público refleja un subconjunto y no debe reemplazarse automáticamente. Revisar duplicados, correspondencias y faltantes, sin copiar información privada al repositorio.
-5. Ampliar los campos privados autorizados y trámites de alta, datos de centros, borradores persistentes y notificaciones mediante tablas privadas y permisos específicos, si se aprueba.
-6. Tras revisión y compilación, integrar la rama en main y desplegar desde el proyecto ChatGPT Sites vinculado a fgdll.org. Verificar la ruta y conservar un punto de restauración.
- 
-No se han ejecutado pruebas de compilación ni despliegue de producción desde esta sesión.
+# SIP — Padrón Institucional FGDLL
+
+Integración de la rama sip-padron-institucional (PR #2) en el Portal existente. Ruta /lider/padron, acceso prioritario en /lider. Conserva ChatGPT, perfiles y dominio.
+
+## Operación
+- Formularios de grupos y centros, responsables, campos administrativos internos y borradores persistentes por usuario.
+- Toda alta, actualización o verificación requiere una solicitud y aprobación explícita. Folio e historial; comparación de versiones impide sobrescribir cambios concurrentes.
+- Bandeja administrativa y notificaciones internas al recibir solicitudes. No se envía correo externo.
+- Tablero de cumplimiento por zona y exportaciones Excel, CSV y JSON limitadas al ámbito del perfil.
+- La base maestra se carga en almacenamiento privado cuando un administrador abre «Conciliación privada». Sus 130 identificadores originales, conflictos y procedencia se conservan. No está incluida en el repositorio ni en recursos públicos.
+- Comparación inicial: 88 coincidencias sugeridas, una ambigua y 41 sin correspondencia. Vincular o excluir exige decisión y motivo del administrador. Preparar una actualización no modifica el directorio: requiere envío y aprobación independiente.
+- Los identificadores D1 existentes se conservan; las migraciones son aditivas. El directorio público y las demás funciones se mantienen.
+
+## Validación
+Compilación del Worker completada. Pruebas automatizadas con base SQLite aislada y datos sintéticos: autenticación, roles y ámbito, borradores, versiones concurrentes, aprobación, altas, historial, conciliación idempotente, CSRF, exportaciones y notificaciones. Incluye pruebas contra el Worker compilado y regresión de la portada. Sin escrituras de prueba en producción.
+La portada se revisó en navegador y el acceso anónimo redirige a ChatGPT. La interacción táctil con una sesión institucional real queda para validación operativa; no se simula acceso real en producción.
+El chequeo TypeScript completo conserva errores anteriores ajenos al SIP (marca-videos, center-store y reconocimiento); no se detectaron errores nuevos en SIP.
+
+## Administración y reversión
+Revisar el contenido, los conflictos y la autorización de cada contacto antes de aprobar. Las fichas privadas sólo se exportan dentro del ámbito permitido. No publicar el Excel fuente ni secretos en GitHub.
+La versión anterior de Sites es v86. Ante una incidencia, restaurar esa versión sin borrar tablas ni historial SIP.

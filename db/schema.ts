@@ -756,3 +756,30 @@ export const acknowledgements = sqliteTable("acknowledgements", {
   serviceRole: text("service_role").notNull(), zone: text("zone").notNull(), signatureKey: text("signature_key").notNull(),
   confirmedAt: text("confirmed_at").notNull(), statement: text("statement").notNull(),
 },t=>[uniqueIndex("ack_receipt_assignment_idx").on(t.assignmentId),uniqueIndex("ack_receipt_folio_idx").on(t.folio)]);
+
+// SIP keeps proposals and private administrative data outside the public directory.
+export const sipProfiles=sqliteTable('sip_profiles',{
+ key:text('key').primaryKey(),kind:text('kind').notNull(),entityId:integer('entity_id').notNull(),
+ payload:text('payload_json').notNull().default('{}'),version:integer('version').notNull().default(0),updatedAt:text('updated_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+export const sipDrafts=sqliteTable('sip_drafts',{
+ key:text('key').primaryKey(),ownerId:text('owner_id').notNull(),ownerEmail:text('owner_email').notNull(),kind:text('kind').notNull(),entityId:integer('entity_id'),
+ payload:text('payload_json').notNull(),revision:integer('revision').notNull().default(1),updatedAt:text('updated_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+export const sipRequests=sqliteTable('sip_requests',{
+ id:text('id').primaryKey(),kind:text('kind').notNull(),entityId:integer('entity_id'),zone:text('zone').notNull(),name:text('name').notNull(),
+ ownerId:text('owner_id').notNull(),requesterEmail:text('requester_email').notNull(),requesterName:text('requester_name').notNull(),
+ expectedVersion:integer('expected_version').notNull(),privateVersion:integer('private_version').notNull(),
+ proposed:text('proposed_json').notNull(),privateData:text('private_json').notNull(),original:text('original_json').notNull(),
+ note:text('requester_note').notNull().default(''),status:text('status').notNull().default('pending'),
+ openKey:text('open_key'),reviewer:text('reviewer_email'),reviewNote:text('review_note').notNull().default(''),reviewToken:text('review_token'),
+ createdAt:text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),updatedAt:text('updated_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+},(t)=>[uniqueIndex('sip_requests_open_idx').on(t.openKey)]);
+export const sipEvents=sqliteTable('sip_events',{
+ id:integer('id').primaryKey({autoIncrement:true}),requestId:text('request_id').notNull(),actor:text('actor_email').notNull(),action:text('action').notNull(),details:text('details_json').notNull().default('{}'),createdAt:text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+export const sipMaster=sqliteTable('sip_master',{
+ sourceId:text('source_id').primaryKey(),sourceHash:text('source_hash').notNull(),payload:text('payload_json').notNull(),
+ kind:text('kind').notNull(),matchStatus:text('match_status').notNull(),candidates:text('candidates_json').notNull(),entityId:integer('entity_id'),
+ reviewedBy:text('reviewed_by'),reviewNote:text('review_note').notNull().default(''),createdAt:text('created_at').notNull().default(sql`CURRENT_TIMESTAMP`),updatedAt:text('updated_at').notNull().default(sql`CURRENT_TIMESTAMP`),
+});
