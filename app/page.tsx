@@ -3,14 +3,10 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import calendarData from "./calendar-data.json";
-import { ExperienceCalendar } from "./experiencias/experience-calendar";
+import "./home-ux.css";
 import publicData from "./public-directory-data.json";
 import {
-  groupHref,
-  locationParts,
   type PublicGroup,
-  verificationLabel,
-  whatsappHref,
   zoneHref,
   zoneMeta,
 } from "./public-directory";
@@ -117,13 +113,7 @@ function Header() {
             Necesito ayuda
           </Link>
           <Link href="/mapa" onClick={() => setOpen(false)}>
-            Encuentra un grupo
-          </Link>
-          <Link href="/centros" onClick={() => setOpen(false)}>
-            Centros aliados
-          </Link>
-          <Link href="/experiencias" onClick={() => setOpen(false)}>
-            Experiencias
+            Grupos
           </Link>
           <a href="#agenda" onClick={() => setOpen(false)}>
             Agenda
@@ -131,277 +121,16 @@ function Header() {
           <Link href="/formacion" onClick={() => setOpen(false)}>
             Formación
           </Link>
-          <Link href="/etica" onClick={() => setOpen(false)}>
-            Ética
+          <Link href="/#conocenos" onClick={() => setOpen(false)}>
+            Conócenos
           </Link>
           <Link href="/lider" onClick={() => setOpen(false)}>
-            Portal del líder
+            Mi portal
           </Link>
-          <Link
-            className="button button-small nav-report-link"
-            href="/etica#reporte"
-            onClick={() => setOpen(false)}
-          >
-            Quiero levantar un reporte
-          </Link>
+
         </nav>
       </div>
     </header>
-  );
-}
-
-function Finder({ groups }: { groups: PublicGroup[] }) {
-  const [query, setQuery] = useState("");
-  const [zone, setZone] = useState("Todas");
-  const [state, setState] = useState("Todos");
-  const [city, setCity] = useState("Todas");
-  const [limit, setLimit] = useState(12);
-  const [geoMessage, setGeoMessage] = useState("");
-
-  const states = useMemo(
-    () =>
-      Array.from(
-        new Set(groups.map((group) => locationParts(group.city).state)),
-      )
-        .filter((item) => item !== "Sin especificar")
-        .sort((a, b) => a.localeCompare(b, "es")),
-    [groups],
-  );
-  const cities = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          groups
-            .filter(
-              (group) =>
-                state === "Todos" || locationParts(group.city).state === state,
-            )
-            .map((group) => locationParts(group.city).city),
-        ),
-      ).sort((a, b) => a.localeCompare(b, "es")),
-    [groups, state],
-  );
-  const filtered = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase("es");
-    return groups.filter((group) => {
-      const location = locationParts(group.city);
-      const haystack =
-        `${group.name} ${group.city} ${group.address} ${group.zone}`.toLocaleLowerCase(
-          "es",
-        );
-      return (
-        (zone === "Todas" || group.zone === zone) &&
-        (state === "Todos" || location.state === state) &&
-        (city === "Todas" || location.city === city) &&
-        (!term || haystack.includes(term))
-      );
-    });
-  }, [groups, query, zone, state, city]);
-
-  function nearMe() {
-    setGeoMessage("Buscando tu ubicación…");
-    if (!navigator.geolocation) {
-      setGeoMessage("Tu navegador no permite usar la ubicación.");
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const url = `https://www.google.com/maps/search/Guerreros+de+la+Luz/@${coords.latitude},${coords.longitude},11z`;
-        window.open(url, "_blank", "noopener,noreferrer");
-        setGeoMessage("Abrimos un mapa alrededor de tu ubicación.");
-      },
-      () =>
-        setGeoMessage(
-          "No pudimos obtener tu ubicación. Usa los filtros de ciudad o estado.",
-        ),
-      { timeout: 8000 },
-    );
-  }
-
-  return (
-    <section className="section directory-section finder" id="directorio">
-      <div className="shell">
-        <div className="section-heading split-heading">
-          <div>
-            <span className="eyebrow">Directorio público</span>
-            <h2>Encuentra un grupo cerca de ti.</h2>
-            <Link className="button button-gold" href="/mapa">Abrir mapa de grupos</Link>
-          </div>
-          <p>
-            Consulta únicamente información autorizada para atención pública.
-            Los datos personales de líderes y responsables permanecen
-            protegidos.
-          </p>
-        </div>
-        <div className="finder-panel">
-          <label className="finder-search">
-            <span>Buscar</span>
-            <input
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setLimit(12);
-              }}
-              placeholder="Nombre del grupo, ciudad o colonia"
-            />
-          </label>
-          <label>
-            <span>Estado</span>
-            <select
-              value={state}
-              onChange={(event) => {
-                setState(event.target.value);
-                setCity("Todas");
-                setLimit(12);
-              }}
-            >
-              <option>Todos</option>
-              {states.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>Ciudad</span>
-            <select
-              value={city}
-              onChange={(event) => {
-                setCity(event.target.value);
-                setLimit(12);
-              }}
-            >
-              <option>Todas</option>
-              {cities.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>Zona</span>
-            <select
-              value={zone}
-              onChange={(event) => {
-                setZone(event.target.value);
-                setLimit(12);
-              }}
-            >
-              <option>Todas</option>
-              {zoneNames.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </label>
-          <button className="near-button" type="button" onClick={nearMe}>
-            <span aria-hidden="true">⌖</span> Cerca de mí
-          </button>
-        </div>
-        {geoMessage && (
-          <p className="geo-message" role="status">
-            {geoMessage}
-          </p>
-        )}
-        <div className="result-line">
-          <span>
-            <strong>{filtered.length}</strong>{" "}
-            {filtered.length === 1 ? "grupo encontrado" : "grupos encontrados"}
-          </span>
-          {(query ||
-            zone !== "Todas" ||
-            state !== "Todos" ||
-            city !== "Todas") && (
-            <button
-              onClick={() => {
-                setQuery("");
-                setZone("Todas");
-                setState("Todos");
-                setCity("Todas");
-              }}
-            >
-              Limpiar filtros
-            </button>
-          )}
-        </div>
-        <div className="directory-grid">
-          {filtered.slice(0, limit).map((group) => (
-            <article className="group-card public-group-card" key={group.id}>
-              <div className="group-top">
-                <span className="zone-dot">
-                  {zoneMeta[group.zone]?.icon ?? group.zone.charAt(0)}
-                </span>
-                <span>Zona {group.zone}</span>
-                <small>{group.publicCode}</small>
-              </div>
-              <h3>{group.name}</h3>
-              <p className="location">
-                {group.city || "Ubicación por confirmar"}
-              </p>
-              <dl>
-                {group.schedules && (
-                  <div>
-                    <dt>Juntas</dt>
-                    <dd>{group.schedules}</dd>
-                  </div>
-                )}
-                {group.address && (
-                  <div>
-                    <dt>Dirección</dt>
-                    <dd>{group.address}</dd>
-                  </div>
-                )}
-              </dl>
-              <div
-                className={`verification ${group.verifiedAt ? "verified" : "pending"}`}
-              >
-                <i />
-                {verificationLabel(group.verifiedAt)}
-              </div>
-              <div className="card-actions primary-actions">
-                {group.whatsapp && (
-                  <a
-                    href={whatsappHref(group.whatsapp)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    WhatsApp
-                  </a>
-                )}
-                {group.mapsUrl && (
-                  <a href={group.mapsUrl} target="_blank" rel="noreferrer">
-                    Cómo llegar
-                  </a>
-                )}
-                <Link href={groupHref(group)}>Ver grupo</Link>
-              </div>
-            </article>
-          ))}
-        </div>
-        {!filtered.length && (
-          <div className="empty-state">
-            <strong>No encontramos coincidencias.</strong>
-            <span>
-              Prueba con otra ciudad, estado o zona. Si necesitas orientación,
-              podemos ayudarte a encontrar el camino más cercano.
-            </span>
-            <Link
-              className="button button-gold"
-              href="/ayuda-adicciones-merida#orientacion"
-            >
-              Pedir orientación
-            </Link>
-          </div>
-        )}
-        {limit < filtered.length && (
-          <div className="center-action">
-            <button
-              className="button button-outline"
-              onClick={() => setLimit(limit + 12)}
-            >
-              Mostrar más grupos
-            </button>
-          </div>
-        )}
-      </div>
-    </section>
   );
 }
 
@@ -411,7 +140,8 @@ function CalendarAgenda() {
       Array.from(new Set(agendaEvents.map((event) => event.start.slice(0, 7)))),
     [],
   );
-  const [activeMonth, setActiveMonth] = useState(months[0] ?? "");
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Merida", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const [activeMonth, setActiveMonth] = useState(months.find(month => month >= today.slice(0, 7)) ?? months[months.length - 1] ?? "");
   const events = agendaEvents.filter((event) =>
     event.start.startsWith(activeMonth),
   );
@@ -584,32 +314,30 @@ export default function Home() {
   return (
     <>
       <Header />
-      <main>
+      <main className="home-ux-2027" id="contenido">
         <section className="public-hero family-entry-hero" id="inicio">
           <div className="hero-orb hero-orb-one" />
           <div className="shell public-hero-grid">
             <div className="public-hero-copy">
               <span className="eyebrow light">
-                Orientación para familias · Mérida y Yucatán
+                Recuperación · Comunidad · Servicio
               </span>
-              <h1>¿Buscas ayuda para un familiar con adicciones en Mérida?</h1>
+              <h1>Que nadie sufra solo.</h1>
               <p>
-                No tienes que resolverlo todo hoy ni hacerlo solo. En Guerreros
-                de la Luz podemos escucharte, ayudarte a entender la situación y
-                orientarte hacia una alternativa adecuada.
+                Si buscas ayuda para ti o para alguien que quieres, podemos escucharte y orientarte. Encuentra un grupo de autoayuda o conoce nuestras opciones de acompañamiento.
               </p>
               <div className="hero-actions">
                 <Link
                   className="button button-gold"
                   href="/ayuda-adicciones-merida#orientacion"
                 >
-                  Hablar con un orientador
+                  Necesito ayuda
                 </Link>
                 <Link
                   className="button button-ghost"
-                  href="/ayuda-adicciones-merida#centros-relacion"
+                  href="/mapa"
                 >
-                  Conocer los centros
+                  Encontrar un grupo
                 </Link>
                 <Link
                   className="hero-emergency-button"
@@ -684,7 +412,9 @@ export default function Home() {
           </div>
         </section>
 
-        <Finder groups={groups} />
+        <section className="ux-paths shell" aria-labelledby="ux-paths-title"><h2 id="ux-paths-title">¿Qué necesitas hoy?</h2><div className="ux-path-grid">{[["Recuperación y orientación","/necesito-orientacion","Encuentra apoyo para ti o tu familia."],["Experiencias","/experiencias","Consulta fechas y actividades."],["Formación","/formacion","Cursos y diplomados."],["Mi servicio","/lider","Herramientas para líderes."],["Centros aliados","/centros","Conoce las opciones de atención."],["Escucha y ética","/etica#reporte","Consulta principios o presenta un reporte."]].map(([title,href,desc])=><Link key={href} href={href}><strong>{title}</strong><span>{desc}</span><span aria-hidden="true">→</span></Link>)}</div></section>
+        <section className="ux-directory shell" id="directorio"><h2>Encuentra tu grupo</h2><p>Consulta los horarios, direcciones y contactos públicos de los grupos.</p><Link className="button button-gold" href="/mapa">Abrir mapa y directorio</Link></section>
+        <CalendarAgenda />
         <PublicResources />
 
         <section className="section network-map" id="mapa">
@@ -724,8 +454,7 @@ export default function Home() {
           </div>
         </section>
 
-        <ExperienceCalendar />
-        <CalendarAgenda />
+
 
         <section className="section history-section" id="conocenos">
           <div className="shell history-grid">
@@ -768,6 +497,7 @@ export default function Home() {
         </section>
       </main>
       <Footer />
+      <nav className="ux-mobile-nav" aria-label="Accesos rápidos"><Link href="/" aria-current="page">Inicio</Link><Link href="/mapa">Grupos</Link><Link href="/#agenda">Agenda</Link><Link href="/#recursos-publicos">Recursos</Link><Link href="/lider">Mi portal</Link></nav>
     </>
   );
 }

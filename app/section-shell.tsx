@@ -37,8 +37,8 @@ export function SubHeader({ label }: { label: string }) {
           <Link href="/ayuda-adicciones-merida" onClick={() => setOpen(false)}>
             Necesito ayuda
           </Link>
-          <Link href="/#directorio" onClick={() => setOpen(false)}>
-            Encuentra un grupo
+          <Link href="/mapa" onClick={() => setOpen(false)}>
+            Grupos
           </Link>
           <Link href="/centros" onClick={() => setOpen(false)}>
             Centros aliados
@@ -54,7 +54,7 @@ export function SubHeader({ label }: { label: string }) {
             href="/lider"
             onClick={() => setOpen(false)}
           >
-            Portal del Líder
+            Mi portal
           </Link>
           <Link
             className="button button-small nav-report-link"
