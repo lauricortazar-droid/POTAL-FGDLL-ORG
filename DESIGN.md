@@ -34,6 +34,28 @@ No instales dependencias ni publiques. Entrega cambios, pruebas y bloqueos en 5 
 
 Para adoptar una referencia visual externa, anota qué patrón funciona y por qué; tradúcelo a los componentes de FGDLL. No clones la identidad ni subas código, capturas privadas o datos de alumnos a un servicio externo. Las guías de imagen y vídeo son opcionales y no forman parte del frontend ni de MKT/ICC.
 
+## 5. Referencias externas: cada una resuelve un problema
+
+**Task OS y Portal del Líder: Fluent 2 + Atlassian como criterio de trabajo.** De Fluent conservamos la cuadrícula de espaciado y la organización por grupos; de Atlassian, los espacios más estrechos dentro de un grupo y más amplios entre tareas. No instalamos sus componentes ni mezclamos sus paletas. FGDLL define la apariencia final.
+
+| Contexto | Referencia | Qué se toma |
+| --- | --- | --- |
+| Portal público y uso táctil | [Apple HIG: Layout](https://developer.apple.com/design/human-interface-guidelines/layout) y [Material 3: Layout](https://m3.material.io/foundations/layout/overview) | Prioridad de lectura, áreas seguras y adaptación al ancho disponible. Una columna en móvil cuando dos obligan a comprimir el contenido. |
+| Productividad y coordinación | [Fluent 2: Layout](https://fluent2.microsoft.design/layout) y [Atlassian: Spacing](https://atlassian.design/foundations/spacing/) | Alinear bordes de texto y controles; expresar cercanía o separación con valores existentes. |
+| Tablas y paneles densos | [Carbon: Spacing](https://www.carbondesignsystem.com/building-blocks/foundations/spacing/overview) y [Ant Design: Layout](https://ant.design/docs/spec/layout/) | Densidad legible y columnas estables. Ant sirve para comprobar proporciones, no impone una cuadrícula nueva de 24 columnas. |
+
+### Reglas concretas en el proyecto
+
+- **Task OS:** el conjunto vigente de `app/task-os/design-system/tokens.css` manda donde se usa `.tos-ds`. Su escala es **4, 8, 12, 16, 24 y 32 px** a 16 px de raíz. Úsala de menor a mayor para elementos cercanos, controles, secciones y separación principal. Reutiliza `--tos-radius-control`, `--tos-radius-card` y `--tos-touch` en vez de duplicar radios y alturas. En rutas legadas usa la familia local del módulo: no pegues un juego de variables al lado de otro.
+- **Alineación:** encabezado, filtros, lista y estados comparten el mismo borde de contenido. Alinea por línea de texto o por caja según el control. Números comparables a la derecha y tabulares cuando aporte claridad. Reserva el acento principal para la acción que resuelve la tarea; agrupa o retrae las secundarias.
+- **Jerarquía:** conserva la escala tipográfica existente; no ajustes el tamaño de cada título a ojo. En móvil, muestra prioridad y primera acción antes que métricas secundarias; usa el espacio sobrante antes de aumentar densidad.
+- **Cuadrícula y rupturas:** reutiliza las consultas del módulo; no inventes un breakpoint para un modelo de teléfono. Para nueva composición, parte de una columna y amplía cuando los elementos quepan con su ancho útil; para componentes reutilizables, considera el ancho de su contenedor. Los seis tamaños de QA son puntos de prueba, no seis breakpoints. Si una tabla necesita conservar columnas comparables, su desbordamiento se limita a su propio contenedor; la página no debe desplazarse horizontalmente.
+- **Unificación gradual:** al tocar un componente, sustituye valores arbitrarios por tokens solo si conservas la intención visual. Si un valor realmente nuevo se repite, define un token en el sistema de esa superficie y explica su uso. No hagas recambios globales en una mejora de una sola ruta.
+
+## 6. Revisión visual con evidencia
+
+Antes de editar, abre la ruta y registra el problema visible si hay vista previa. Después renderiza la misma tarea y comprueba: **bordes alineados, separación entre grupos, acción principal visible y ausencia de desbordamiento**. Inspecciona 360 × 800, 390 × 844, 430 × 932, iPad vertical/horizontal y escritorio cuando corresponda; incluye texto largo y el estado de carga, vacío o error que afecte el flujo. Prueba teclado, foco y los modos de color existentes. Toma una captura móvil y otra de escritorio en el entorno de prueba con datos ficticios para cambios visibles; no guardes ni compartas capturas privadas con datos reales. Si no puedes renderizar, declara la revisión visual pendiente: un build no sustituye mirar la pantalla. Corrige solo los problemas de tu alcance y vuelve a probar.
+
 ## Referencias consultadas
 
 - [Gemini Frontend Design](https://github.com/google-gemini/demolab/blob/main/skills/gemini-frontend-design/SKILL.md): priorizar el propósito de la pantalla y respetar los tokens del proyecto.
